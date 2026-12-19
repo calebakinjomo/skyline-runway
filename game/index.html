@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skyline Runway — a bush-pilot flight game</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./styles.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.min.js"
+  }
+}
+</script>
+</head>
+<body>
+<div id="game-root">
+  <canvas id="scene"></canvas>
+
+  <!-- Flight HUD -->
+  <div id="hud" class="hidden">
+    <div id="hud-left" class="hud-panel">
+      <div class="hud-row"><span class="hud-label">AIRSPEED</span><span class="hud-value"><span id="hud-speed">0</span><span class="hud-unit"> kt</span></span></div>
+      <div class="hud-row"><span class="hud-label">ALTITUDE</span><span class="hud-value"><span id="hud-alt">0</span><span class="hud-unit"> ft</span></span></div>
+      <div class="hud-row"><span class="hud-label">VERT SPEED</span><span class="hud-value"><span id="hud-vs">0</span><span class="hud-unit"> ft/min</span></span></div>
+      <div class="hud-row"><span class="hud-label">HEADING</span><span class="hud-value"><span id="hud-hdg">000&deg;</span></span></div>
+    </div>
+
+    <div id="hud-compass">
+      <div id="compass-strip"></div>
+      <div id="compass-needle"></div>
+    </div>
+
+    <div id="hud-right" class="hud-panel">
+      <div class="hud-row"><span class="hud-label">THROTTLE</span><span class="hud-value"><span id="hud-thr">0</span><span class="hud-unit">%</span></span></div>
+      <div class="gauge"><div id="gauge-thr" class="gauge-fill throttle"></div></div>
+      <div class="hud-row"><span class="hud-label">FUEL</span><span class="hud-value"><span id="hud-fuel">100</span><span class="hud-unit">%</span></span></div>
+      <div class="gauge"><div id="gauge-fuel" class="gauge-fill fuel"></div></div>
+      <div class="hud-row"><span class="hud-label">AIRFRAME</span><span class="hud-value"><span id="hud-dmg">0</span><span class="hud-unit">% dmg</span></span></div>
+      <div class="gauge"><div id="gauge-dmg" class="gauge-fill damage"></div></div>
+      <div class="hud-row"><span class="hud-label">WIND</span><span class="hud-value"><span id="hud-wind">—</span></span></div>
+    </div>
+
+    <div id="hud-bottom">
+      <canvas id="horizon" width="180" height="180"></canvas>
+      <div id="hud-mission">
+        <div id="mission-title">MISSION 1 — TAKEOFF</div>
+        <div id="mission-text">Throttle up and lift off the home strip.</div>
+        <div id="mission-progress"></div>
+      </div>
+      <div id="hud-score">
+        <div class="hud-row"><span class="hud-label">SCORE</span><span class="hud-value" id="hud-score-val">0</span></div>
+        <div class="hud-row"><span class="hud-label">TIME</span><span class="hud-value" id="hud-time">0:00</span></div>
+        <div class="hud-row"><span class="hud-label">RINGS</span><span class="hud-value" id="hud-rings">0 / 6</span></div>
+      </div>
+    </div>
+
+    <div id="hud-banner" class="hidden"></div>
+    <div id="hud-toast" class="hidden"></div>
+    <div id="hud-warning" class="hidden">STALL — NOSE DOWN, THROTTLE UP</div>
+  </div>
+
+  <!-- Title screen -->
+  <div id="title-screen">
+    <div class="title-card">
+      <div class="title-kicker">A BUSH-PILOT FLIGHT GAME</div>
+      <h1>SKYLINE<br>RUNWAY</h1>
+      <p class="title-tag">One battered little bush plane, one long green valley, and a fuel
+      gauge that never stops falling. Take off from Alder Strip, thread the rings over the
+      river, and put her down soft on Farfield before the tanks run dry.</p>
+      <div class="title-missions">
+        <div><b>1 · TAKEOFF</b><span>Leave Alder Strip and climb past 300 ft.</span></div>
+        <div><b>2 · THE RINGS</b><span>Thread all six valley rings in order.</span></div>
+        <div><b>3 · FARFIELD</b><span>Land on the far strip with fuel to spare.</span></div>
+        <div><b>FREE FLIGHT</b><span>Or just fly. Rings still pay, landings still count.</span></div>
+      </div>
+      <div class="title-controls">
+        <span><b>&uarr; / &darr;</b> pitch</span>
+        <span><b>&larr; / &rarr;</b> roll &amp; turn</span>
+        <span><b>W / S</b> throttle</span>
+        <span><b>Mouse</b> steer (click to grab)</span>
+        <span><b>P</b> pause</span>
+        <span><b>R</b> restart</span>
+        <span><b>M</b> sound</span>
+      </div>
+      <div class="title-buttons">
+        <button id="btn-start" class="btn-primary">FLY THE VALLEY</button>
+        <button id="btn-free" class="btn-secondary">FREE FLIGHT</button>
+      </div>
+      <p class="title-note">Watch the stall — below 55 kt she drops. Watch the redline — over 165 kt
+      the airframe takes damage. Landings are judged: soft is free, hard costs airframe, fast costs the plane.</p>
+    </div>
+  </div>
+
+  <!-- End / pause overlays -->
+  <div id="end-screen" class="hidden">
+    <div class="title-card">
+      <div id="end-kicker" class="title-kicker">MISSION COMPLETE</div>
+      <h1 id="end-title">DOWN SAFE</h1>
+      <p id="end-text" class="title-tag"></p>
+      <div id="end-stats" class="title-missions"></div>
+      <div class="title-buttons">
+        <button id="btn-again" class="btn-primary">FLY AGAIN</button>
+        <button id="btn-menu" class="btn-secondary">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pause-screen" class="hidden">
+    <div class="title-card">
+      <div class="title-kicker">PAUSED</div>
+      <h1>HELD<br>SHORT</h1>
+      <p class="title-tag">The valley waits. The fuel does not — well, right now it does.</p>
+      <div class="title-buttons">
+        <button id="btn-resume" class="btn-primary">RESUME</button>
+        <button id="btn-restart" class="btn-secondary">RESTART</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
